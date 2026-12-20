@@ -40,11 +40,22 @@
         html {
             background: var(--cream);
         }
-        html, body {
+        body { background: transparent; }
+        /* Background gradients live on one fixed, viewport-sized layer.
+           Painting them across the full page height made every repaint
+           of the tilted page far more expensive. */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
             background:
                 radial-gradient(ellipse at 20% 0%, #e7dccb 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 50%, #d3dde2 0%, transparent 40%),
-                linear-gradient(to bottom, var(--cream) 75%, #e2e5e3 88%, var(--cream) 95%);
+                radial-gradient(ellipse 45% 110% at 85% 60%, rgba(211,221,226,0.7) 0%, transparent 100%),
+                var(--cream);
+        }
+        html, body {
             color: var(--ink);
             font-family: 'Cormorant Garamond', Georgia, serif;
             font-size: 18px;
@@ -358,6 +369,7 @@
             to   { transform: translateX(-50%); }
         }
         /* HOVER A CARD: pause every track in the projects section. */
+        .conveyor.offscreen .conveyor-auto-track,
         #projects:has(.paper-card:hover) .conveyor-auto-track {
             animation-play-state: paused;
         }
@@ -525,9 +537,6 @@
                 </p>
                 <p class="font-serif italic text-xl text-[#3b3a36] mt-4 leading-relaxed">
                     Building LLM tools, RAG systems, and ML pipelines that solve real problems.
-                </p>
-                <p class="font-sans text-sm text-[#6a6860] mt-3">
-                    Open to full-time AI engineering roles — based in Norway, open to remote.
                 </p>
                 <div class="mt-8 flex flex-wrap gap-4 items-center">
                     <a href="#projects" class="btn-classic">See my work →</a>
@@ -1108,6 +1117,14 @@
         // ============================================================
         (function () {
             const conveyors = document.querySelectorAll('.conveyor');
+
+            // Pause each belt while it is off-screen so it stops repainting.
+            const beltObserver = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    entry.target.classList.toggle('offscreen', !entry.isIntersecting);
+                });
+            }, { rootMargin: '200px 0px' });
+            conveyors.forEach(c => beltObserver.observe(c));
 
             conveyors.forEach(conveyor => {
                 const tracks = conveyor.querySelectorAll('.conveyor-auto-track');
